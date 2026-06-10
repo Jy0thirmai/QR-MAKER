@@ -1,0 +1,66 @@
+<!-- login.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Login - QR Maker</title>
+  <style> /* ADD THIS BELOW YOUR EXISTING CSS */
+
+.login-box input {
+  width: 100%;
+  padding: 10px;
+  margin: 6px 0;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.login-box button {
+  width: 100%;
+  padding: 10px;
+  background: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.login-box button:hover {
+  background: #45a049;
+}
+
+.login-box h2 {
+  text-align: center;
+}
+  </style>
+</head>
+<body>
+  <div class="login-box">
+  <h2>Login</h2>
+      <input id="email" placeholder="Email" />
+    <input id="password" type="password" placeholder="Password" />
+    <button id="btnLogin">Login</button>
+    <div id="msg" style="color:red;margin-top:8px"></div>
+    <p><a href="/">Back</a> | <a href="/register">Register</a></p>
+  </div>
+
+<script>
+document.getElementById('btnLogin').addEventListener('click', async () => {
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value.trim();
+  if (!email || !password) { document.getElementById('msg').textContent='Enter email & password'; return; }
+  const resp = await fetch('/api/login', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ email, password })
+  });
+  const data = await resp.json();
+  if (resp.ok) {
+    window.location.href = '/';
+  } else {
+    document.getElementById('msg').textContent = data.error || 'Login failed';
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!-- history.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>History - QR Maker</title>
+  <style> body{font-family:Arial;padding:18px} table{width:100%;border-collapse:collapse} th,td{border:1px solid #ddd;padding:6px} </style>
+</head>
+<body>
+  <h2>My QR History</h2>
+  <p><a href="/">Back</a></p>
+  <table>
+    <thead><tr><th>Type</th><th>Content / Display</th><th>Created At</th></tr></thead>
+    <tbody id="historyTable"></tbody>
+  </table>
+
+<script>
+async function loadHistory(){
+  const resp = await fetch('/api/history');
+  if (resp.status === 401) {
+  document.getElementById('historyTable').innerHTML =
+    '<tr><td colspan="3">Please login to see your history.</td></tr>';
+  return;
+}
+  const rows = await resp.json();
+  if (!rows || rows.length === 0) {
+    document.getElementById('historyTable').innerHTML = '<tr><td colspan="3">No history yet.</td></tr>';
+    return;
+  }
+  const tbody = document.getElementById('historyTable');
+  tbody.innerHTML = '';
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.type}</td><td><pre style="white-space:pre-wrap">${r.content}</pre></td><td>${r.timestamp}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+loadHistory();
+</script>
+</body>
+</html>

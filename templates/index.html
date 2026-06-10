@@ -1,0 +1,179 @@
+<!-- index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>QR Maker</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+  body {
+    font-family: Arial, sans-serif;
+    padding: 18px;
+    max-width: 800px;
+    margin: auto;
+    background: #f7f7f7;
+  }
+
+  h2, h3 {
+    text-align: center;
+  }
+
+  .row {
+    margin-bottom: 12px;
+  }
+
+  input, button, textarea {
+    padding: 8px;
+    font-size: 14px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+  }
+
+  input {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  button {
+    padding: 8px 14px;
+    background: #4CAF50;
+    color: white;
+    border: none;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: 0.2s;
+  }
+
+  button:hover {
+    background: #45a049;
+  }
+
+  .qr-box {
+    margin-top: 14px;
+    display: flex;
+    justify-content: center;
+  }
+
+  a {
+    margin-right: 12px;
+    text-decoration: none;
+    color: #333;
+    font-weight: bold;
+  }
+
+  a:hover {
+    color: #4CAF50;
+  }
+
+  hr {
+    margin: 20px 0;
+  }
+</style>
+  </style>
+</head>
+<body>
+  <h2>QR Maker</h2>
+  <div>
+    <a href="/login">Login</a>
+    <a href="/register">Register</a>
+    <a href="/history">My History</a>
+  </div>
+
+  <hr/>
+
+  <h3>Simple text / link QR</h3>
+  <div class="row">
+    <input id="simpleContent" placeholder="Enter text or URL" style="width:70%"/>
+    <button id="genText">Generate</button>
+  </div>
+
+  <h3>Create Calendar Event QR</h3>
+  <div class="row">
+    <input id="evtTitle" placeholder="Event title" style="width:48%"/>
+    <input id="evtLocation" placeholder="Location" style="width:48%"/>
+  </div>
+  <div class="row">
+    <label>Start:</label>
+    <input id="evtStart" type="datetime-local"/>
+    <label>End:</label>
+    <input id="evtEnd" type="datetime-local"/>
+  </div>
+  <div class="row">
+    <input id="evtUrl" placeholder="Optional URL" style="width:70%"/>
+    <button id="genEvent">Generate Event QR</button>
+  </div>
+
+  <div id="resultText" style="white-space:pre-wrap; margin-top:12px;"></div>
+  <div id="qrHolder" class="qr-box"></div>
+
+<script>
+function clearQRCode() {
+  document.getElementById('qrHolder').innerHTML = '';
+}
+function generateQRCode(text) {
+  clearQRCode();
+  new QRCode(document.getElementById('qrHolder'), {
+    text: text,
+    width: 200,
+    height: 200
+  });
+}
+
+document.getElementById('genText').addEventListener('click', async () => {
+  const content = document.getElementById('simpleContent').value.trim();
+  if (!content) { alert('Enter text or URL'); return; }
+  const resp = await fetch('/api/generate', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ type: 'text', content })
+  });
+  const data = await resp.json();
+  if (resp.ok) {
+    document.getElementById('resultText').textContent = data.display;
+    generateQRCode(data.result);
+  } else {
+    alert(data.error || 'Error generating QR');
+  }
+});
+
+document.getElementById('genEvent').addEventListener('click', async () => {
+  const title = document.getElementById('evtTitle').value || 'Event';
+  const location = document.getElementById('evtLocation').value || '';
+  const startLocal = document.getElementById('evtStart').value;
+  const endLocal = document.getElementById('evtEnd').value;
+  const url = document.getElementById('evtUrl').value || '';
+
+  if (!startLocal || !endLocal) { alert('Select start and end times'); return; }
+
+  // convert to format YYYYMMDDTHHMM00 (basic)
+  function toVCal(dtLocal) {
+    const d = new Date(dtLocal);
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    const hh = String(d.getHours()).padStart(2,'0');
+    const mm = String(d.getMinutes()).padStart(2,'0');
+    return `${y}${m}${day}T${hh}${mm}00`;
+  }
+
+  const start = toVCal(startLocal);
+  const end = toVCal(endLocal);
+
+  const resp = await fetch('/api/generate', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ type:'event', title, location, start, end, url })
+  });
+
+  const data = await resp.json();
+  if (resp.ok) {
+    document.getElementById('resultText').textContent = data.display;
+    generateQRCode(data.result);
+  } else {
+    alert(data.error || 'Error generating event QR');
+  }
+});
+</script>
+</body>
+</html>
